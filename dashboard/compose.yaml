@@ -1,0 +1,33 @@
+services:
+  restore:
+    image: metabase/metabase:v0.65.9.4
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if [ ! -f /metabase.db/metabase.db.mv.db ]; then
+          cp /backup/metabase.db.mv.db /metabase.db/metabase.db.mv.db
+        fi
+        chown -R 2000:2000 /metabase.db
+    volumes:
+      - metadata:/metabase.db
+      - ../metabase.db.mv.db:/backup/metabase.db.mv.db:ro
+
+  metabase:
+    image: metabase/metabase:v0.65.9.4
+    depends_on:
+      restore:
+        condition: service_completed_successfully
+    environment:
+      MB_DB_FILE: /metabase.db
+      MB_SITE_URL: http://localhost:3303
+      MB_ANON_TRACKING_ENABLED: "false"
+      MB_CHECK_FOR_UPDATES: "false"
+      JAVA_OPTS: -Xmx896m -XX:ActiveProcessorCount=2
+    ports:
+      - "127.0.0.1:3303:3000"
+    volumes:
+      - metadata:/metabase.db
+      - ./students.sqlite:/data/students.sqlite:ro
+
+volumes:
+  metadata:
